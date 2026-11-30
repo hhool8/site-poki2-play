@@ -286,7 +286,7 @@ function buildPage(game, bodyTag, bodyInner, relatedGames) {
   <meta name="twitter:image"       content="${esc(ogImg)}">
   <meta name="twitter:url"         content="${pageUrl}">
 
-  <!-- Structured data: VideoGame + BreadcrumbList + FAQPage -->
+  <!-- Structured data: VideoGame + BreadcrumbList -->
   <script type="application/ld+json">${ld}</script>
   <script type="application/ld+json">${breadcrumbLd}</script>
   ${faqLd ? `<script type="application/ld+json">${faqLd}</script>` : ''}
@@ -372,7 +372,13 @@ function withDetailAlt(html, title) {
  */
 function withoutSiteFaq(html) {
   return html
-    .replace(/[ \t]*<!--\s*FAQ \(static[^>]*?-->\s*/i, '')
+    // The comment the page uses to label this block contains the literal text
+    // `<head>`, so an anchored `[^>]*?` cannot span it — the v1 regex silently
+    // matched nothing and the comment survived on all 219 pages, still telling
+    // crawlers the block "mirrors the FAQPage JSON-LD in <head>" after decision
+    // D deleted that JSON-LD. `[\s\S]*?` spans the angle bracket; the comment
+    // is terminated by `-->`, not by `>`.
+    .replace(/[ \t]*<!--\s*FAQ \(static[\s\S]*?-->\s*/i, '')
     .replace(
       /[ \t]*<section\b[^>]*\bclass="[^"]*\bhome-faq\b[^"]*"[^>]*>[\s\S]*?<\/section>\s*/i,
       ''
