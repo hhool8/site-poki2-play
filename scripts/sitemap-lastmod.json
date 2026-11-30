@@ -2,12 +2,12 @@
   "page /": {
     "hash": "3c4080440341752fa12d6797c5846ddf42259339",
     "lastmod": "2026-11-25",
-    "v": 3
+    "v": 4
   },
   "tag puzzle": {
     "hash": "9ce73cc7b32912a225047b661d0f10d31d079493",
     "lastmod": "2026-11-25",
-    "v": 3
+    "v": 4
   },
   "tag adventure": {
     "hash": "1914465f7e9d580a5cf70a5d84a10933df2b5293",
@@ -16,12 +16,12 @@
   "tag shooting": {
     "hash": "67c820d785a4c9f98cad68e4ad6dd23bf3af66e0",
     "lastmod": "2026-11-25",
-    "v": 3
+    "v": 4
   },
   "tag action": {
     "hash": "09419e9a3d24112112b5ccfe96c5b3f82c7df652",
     "lastmod": "2026-11-25",
-    "v": 3
+    "v": 4
   },
   "tag racing": {
     "hash": "5e3feb03ad6157ba6169de64fba84806d233f762",
@@ -38,12 +38,12 @@
   "tag multiplayer": {
     "hash": "794bbe0c6f50bb28e24b270aaba4a400a9c0c476",
     "lastmod": "2026-11-25",
-    "v": 3
+    "v": 4
   },
   "tag idle": {
     "hash": "65667a6a6b39fe0607b695c22ce38dc2005a39f1",
     "lastmod": "2026-11-25",
-    "v": 3
+    "v": 4
   },
   "tag arcade": {
     "hash": "2853a0b626e7453a6794533d053e811ae989816a",
@@ -56,16 +56,16 @@
   "tag competitive": {
     "hash": "088e10e8b6ffe55b7c667075515ea01dbc85218a",
     "lastmod": "2026-11-25",
-    "v": 3
+    "v": 4
   },
   "tag classic": {
     "hash": "cb5b10005c2a897ddd08e4dbe00c3a09d140eddd",
     "lastmod": "2026-11-03"
   },
   "game basketball-stars": {
-    "hash": "65266d13f37f61ac97e7c9bec3998c1b161b1097",
-    "lastmod": "2026-11-06",
-    "v": 3
+    "hash": "r:f56f1abc8e73414210c6f38da09903a50c180f11",
+    "lastmod": "2026-11-30",
+    "v": 4
   },
   "game battleforgondor": {
     "hash": "349001d00912fcc15f4448718e82d31c29c14771",
@@ -84,9 +84,9 @@
     "lastmod": "2026-09-27"
   },
   "game babaisyou": {
-    "hash": "7e80987e099b0069cedc6bf54a7d8be7ef18ef89",
-    "lastmod": "2026-11-06",
-    "v": 3
+    "hash": "r:c58d8e2c1e4a96b334852123ee8a9b9e0ca4bdf5",
+    "lastmod": "2026-11-30",
+    "v": 4
   },
   "game zcj2": {
     "hash": "5f25b5b761615963a9b41ef559e513558909e0b3",
@@ -141,9 +141,9 @@
     "lastmod": "2026-09-27"
   },
   "game chrome-dino": {
-    "hash": "200d80fce482f4d37ced6f7c2775bc21fce48174",
-    "lastmod": "2026-11-06",
-    "v": 3
+    "hash": "r:004417eb15671a1483523cb0194b3d65cd1f6239",
+    "lastmod": "2026-11-30",
+    "v": 4
   },
   "game circlo": {
     "hash": "07192df6408352e4a4feea9e21fab7c795a5761c",
@@ -162,9 +162,9 @@
     "lastmod": "2026-09-27"
   },
   "game ctr": {
-    "hash": "992624837f68f847c6b6e246d15d5fcad2448ff3",
-    "lastmod": "2026-11-06",
-    "v": 3
+    "hash": "r:8984179f94edc1fb24705765786cad094b97a4f4",
+    "lastmod": "2026-11-30",
+    "v": 4
   },
   "game ctr-holiday": {
     "hash": "8ebf097117e3513cdb480e6d111f9f09c60e0526",
@@ -255,9 +255,9 @@
     "lastmod": "2026-09-27"
   },
   "game miniputt": {
-    "hash": "66eb83fc68a3218296289242de682455e0922d5a",
-    "lastmod": "2026-11-06",
-    "v": 3
+    "hash": "r:40b5e6d05ed5466506a62b923517ca4f2e476376",
+    "lastmod": "2026-11-30",
+    "v": 4
   },
   "game missiles": {
     "hash": "0dc17bc45b8255dbd8ef27a30055d287c36c3f40",
@@ -820,183 +820,183 @@
     "lastmod": "2026-09-28"
   },
   "game 2048": {
-    "hash": "af7a96068c494933bf58dd81b1e1c793927a2fd1",
-    "lastmod": "2026-11-24",
-    "v": 3
+    "hash": "r:f9a1aa49fbeb59b0dca139d12d6ecdacd761cfe6",
+    "lastmod": "2026-11-30",
+    "v": 4
   },
   "game among-us": {
-    "hash": "cf79c0643ef327cb00cc33311c907bdfcc86df07",
-    "lastmod": "2026-11-24",
-    "v": 3
+    "hash": "r:365ea0bfdafce63800fb005c6b87182e8d3aefd7",
+    "lastmod": "2026-11-30",
+    "v": 4
   },
   "game zombiescantjump": {
-    "hash": "44e4ee4cca87e68c71ab51fe30a1d8bf419b720a",
-    "lastmod": "2026-11-24",
-    "v": 3
+    "hash": "r:e75379d7aec65c252c358a34f25fcb4fccb2c9b9",
+    "lastmod": "2026-11-30",
+    "v": 4
   },
   "game dronewars": {
-    "hash": "b5ee7f39da225372aa99ac1f149fc0078a608c15",
-    "lastmod": "2026-11-24",
-    "v": 3
+    "hash": "r:14abe3b5382a2cdfa093f00f93841dec8f1c561d",
+    "lastmod": "2026-11-30",
+    "v": 4
   },
   "game silverarrow": {
-    "hash": "8253e11e46d9402dd9d5a0d26046c613ee9e203e",
-    "lastmod": "2026-11-24",
-    "v": 3
+    "hash": "r:f371ed86fc677b4cbba6088b33a922c960fd7f61",
+    "lastmod": "2026-11-30",
+    "v": 4
   },
   "game ninjablade": {
-    "hash": "9ffb93a2ae6f538ab95c23b4fd74764333cef509",
-    "lastmod": "2026-11-24",
-    "v": 3
+    "hash": "r:7fb4ea66d4cdf7091ef8343863f85265fe84d830",
+    "lastmod": "2026-11-30",
+    "v": 4
   },
   "game btts": {
-    "hash": "01a7a2f9e4488d94a3fde431381026f7d1fb1c62",
-    "lastmod": "2026-11-24",
-    "v": 3
+    "hash": "r:fa08e6c1b6f4f6f36d72f727a787d3efa05f3f50",
+    "lastmod": "2026-11-30",
+    "v": 4
   },
   "game deal-or-no-deal": {
-    "hash": "046948137310d326be9562d51434434ec23815ef",
-    "lastmod": "2026-11-24",
-    "v": 3
+    "hash": "r:8b2d865663ee6ffecd714cb1e71ca6ec42c2754c",
+    "lastmod": "2026-11-30",
+    "v": 4
   },
   "game hexgl": {
-    "hash": "fa9e601d038e6fc7831453fcdaddf0e25e68b599",
-    "lastmod": "2026-11-24",
-    "v": 3
+    "hash": "r:41d0496cc5a282f2446c18071d348f1bb6a7142f",
+    "lastmod": "2026-11-30",
+    "v": 4
   },
   "game minecraft": {
-    "hash": "efd2db53dda2cc57afe7cb26b7117475e112c0d0",
-    "lastmod": "2026-11-24",
-    "v": 3
+    "hash": "r:aa16c1bad2f2b062b2243945f198a531f6da55c7",
+    "lastmod": "2026-11-30",
+    "v": 4
   },
   "game papaspizzaria": {
-    "hash": "004dc97c23171fb0321f57d1431043a09196e21d",
-    "lastmod": "2026-11-24",
-    "v": 3
+    "hash": "r:ddae6023a589bf137147b30ee4eb28e0530406e5",
+    "lastmod": "2026-11-30",
+    "v": 4
   },
   "game stealingthediamond": {
-    "hash": "9086ebc2cd4573bbc8200944869be8ebbbb870d5",
-    "lastmod": "2026-11-24",
-    "v": 3
+    "hash": "r:a7f89de75f09807694a7ed0af18baed279f5cf55",
+    "lastmod": "2026-11-30",
+    "v": 4
   },
   "game temple-run-2": {
-    "hash": "e2f33a9746fd34d15f58eac082dd8146b119e82d",
-    "lastmod": "2026-11-24",
-    "v": 3
+    "hash": "r:5f9f6727487f4a8fd252ed9eb93bdc8af00fbb8c",
+    "lastmod": "2026-11-30",
+    "v": 4
   },
   "game there-is-no-game": {
-    "hash": "5878a560ad6fa5d192ba4e0edfb803bc6517a6ad",
-    "lastmod": "2026-11-24",
-    "v": 3
+    "hash": "r:aa1502e0a6ed5fa3d67cb4564fe26280911dff73",
+    "lastmod": "2026-11-30",
+    "v": 4
   },
   "game tosstheturtle": {
-    "hash": "7bb32a4900dec4cf9de12055082ebff0286780df",
-    "lastmod": "2026-11-24",
-    "v": 3
+    "hash": "r:f875119d1f32412dd95d656b7f3f594022e6fc5f",
+    "lastmod": "2026-11-30",
+    "v": 4
   },
   "game tube-jumpers": {
-    "hash": "c36467906fb6ec4ee5a02a85f4a07fbd914d6603",
-    "lastmod": "2026-11-24",
-    "v": 3
+    "hash": "r:8723560396b9a3babe6c905fa742103e6488238a",
+    "lastmod": "2026-11-30",
+    "v": 4
   },
   "game wordle": {
-    "hash": "b9f81cb1378fba72c3316c72e12de3c766732b41",
-    "lastmod": "2026-11-24",
-    "v": 3
+    "hash": "r:20beb01feae6a1d64d28fe3228b6e0b8c3b35a3f",
+    "lastmod": "2026-11-30",
+    "v": 4
   },
   "game bubblecn": {
-    "hash": "031246014f6121c27cf087af6ca9926c2f75395b",
-    "lastmod": "2026-11-24",
-    "v": 3
+    "hash": "r:84613f8cafbafda392e9ab69a5c32b86efb18a8c",
+    "lastmod": "2026-11-30",
+    "v": 4
   },
   "game bubblefish": {
-    "hash": "7052e5ff2edc17ef503ef587d477fba847d1bec1",
-    "lastmod": "2026-11-24",
-    "v": 3
+    "hash": "r:deb94403dc0b515e95897bf825a0458c9eebc891",
+    "lastmod": "2026-11-30",
+    "v": 4
   },
   "game candyfusion": {
-    "hash": "485a39b4346783837542fa4e326fc1b82568aff4",
-    "lastmod": "2026-11-24",
-    "v": 3
+    "hash": "r:67b55d12fe613126b06b33d3b63a8edef32d1b51",
+    "lastmod": "2026-11-30",
+    "v": 4
   },
   "game captainroger": {
-    "hash": "443366cd60fc382fc827f8d4c42c646f97fb38dc",
-    "lastmod": "2026-11-24",
-    "v": 3
+    "hash": "r:5a8028ae5db1ce9d6b01d20d617aa5aa646b188e",
+    "lastmod": "2026-11-30",
+    "v": 4
   },
   "game dotgame": {
-    "hash": "d0767c0af24ffaf447644aa42a4f367d9a8ce825",
-    "lastmod": "2026-11-24",
-    "v": 3
+    "hash": "r:6853d7e7eff2b25f7775c40d3a6f5215cb4fdce8",
+    "lastmod": "2026-11-30",
+    "v": 4
   },
   "game foofoo": {
-    "hash": "713741f3e659b2aaafbe865927a44273f85942e5",
-    "lastmod": "2026-11-24",
-    "v": 3
+    "hash": "r:23c800c3556d49afc56400857e3355e1fd0fac57",
+    "lastmod": "2026-11-30",
+    "v": 4
   },
   "game funnysoccer": {
-    "hash": "b1df91c5759230eaeb7718d56fc86d9e9e41c52c",
-    "lastmod": "2026-11-24",
-    "v": 3
+    "hash": "r:47604b04a19d69f2bf403205628c9a2c181c619e",
+    "lastmod": "2026-11-30",
+    "v": 4
   },
   "game gettwelve": {
-    "hash": "394620646ff39909118c4d208a0ffbac179f50dc",
-    "lastmod": "2026-11-24",
-    "v": 3
+    "hash": "r:a99c137d810cf6c06ba5a39d07af06733a418fdd",
+    "lastmod": "2026-11-30",
+    "v": 4
   },
   "game greedygnomes": {
-    "hash": "450dad7ed8314b7feecb268f2096aedab4fa6f20",
-    "lastmod": "2026-11-24",
-    "v": 3
+    "hash": "r:b5732ddf2bfebc72572684d292893a7fdf85e3c6",
+    "lastmod": "2026-11-30",
+    "v": 4
   },
   "game jellydoods": {
-    "hash": "e50c6fddc3c2ca66bfe54650e048e5c5db30fc73",
-    "lastmod": "2026-11-24",
-    "v": 3
+    "hash": "r:5b9b37e4b3611c2ca84b1dad27affb54cd98fa00",
+    "lastmod": "2026-11-30",
+    "v": 4
   },
   "game jomjom": {
-    "hash": "859b684482db81291d1eb6cef0175e289beaeda9",
-    "lastmod": "2026-11-24",
-    "v": 3
+    "hash": "r:962597b9d80df34c530b0d1f815b26d597f67222",
+    "lastmod": "2026-11-30",
+    "v": 4
   },
   "game matchtime": {
-    "hash": "5f8f20b3c9cfc9be47c4378cb2ad2ecf1cde2afa",
-    "lastmod": "2026-11-24",
-    "v": 3
+    "hash": "r:d161323dc087a3eb21ca3a284713f8aec3ff3b3c",
+    "lastmod": "2026-11-30",
+    "v": 4
   },
   "game monstercandy": {
-    "hash": "b8d3649f871bd609fd66840ce53483575688a3c0",
-    "lastmod": "2026-11-24",
-    "v": 3
+    "hash": "r:a3076129532df024e14645266dadad7555440ddb",
+    "lastmod": "2026-11-30",
+    "v": 4
   },
   "game ojelloonline": {
-    "hash": "aac1173dffe88a1f6c767783d2966e32a0aeb9bb",
-    "lastmod": "2026-11-24",
-    "v": 3
+    "hash": "r:029254cc8650a1a20598dc8386e8bcb775c37dfe",
+    "lastmod": "2026-11-30",
+    "v": 4
   },
   "game pacman": {
-    "hash": "1c9c444cf6d0d2bddd3699d1405f844b3ad3aef5",
-    "lastmod": "2026-11-24",
-    "v": 3
+    "hash": "r:ada4a94b86c91012ec56a685c2b920f23d476160",
+    "lastmod": "2026-11-30",
+    "v": 4
   },
   "game piratekid": {
-    "hash": "74fb6a97f80f510f4aa3a7418e03e93a0e3946ce",
-    "lastmod": "2026-11-24",
-    "v": 3
+    "hash": "r:8bc59f8c52028eec2d51fe26b49d7e7a440d9950",
+    "lastmod": "2026-11-30",
+    "v": 4
   },
   "game stickpanda": {
-    "hash": "7ebef6aa3fbe188bb043c0ef9d0d3792280e9416",
-    "lastmod": "2026-11-24",
-    "v": 3
+    "hash": "r:ff47e0edba1765743526060b18a4d9e97e2d5fa1",
+    "lastmod": "2026-11-30",
+    "v": 4
   },
   "game woodblock": {
-    "hash": "17f610057d259baebba09f5cbc3b2a3f7a658901",
-    "lastmod": "2026-11-24",
-    "v": 3
+    "hash": "r:d3e4124c76d2bdd2d339b8642b6452e5e4b20704",
+    "lastmod": "2026-11-30",
+    "v": 4
   },
   "game zapaliens": {
-    "hash": "82635fdb5fa3060e95536b16caa188f35ebdec4d",
-    "lastmod": "2026-11-24",
-    "v": 3
+    "hash": "r:fc70b002e81fb4aff2dd1e9f056714b336448aab",
+    "lastmod": "2026-11-30",
+    "v": 4
   }
 }

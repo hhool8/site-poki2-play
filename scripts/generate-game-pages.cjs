@@ -234,31 +234,24 @@ function buildPage(game, bodyTag, bodyInner, relatedGames) {
     ],
   });
 
-  const availOn      = game.avalid || [];
-  const mobileAnswer = availOn.includes('mobile')
-    ? `Yes, ${game.title} is fully playable on mobile. Open it in your mobile browser — no app download needed.`
-    : `${game.title} is designed for desktop browsers and is best played on a computer with a keyboard.`;
-  const faqLd = game.howToPlay ? JSON.stringify({
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: [
-      {
-        '@type': 'Question',
-        name: `How do you play ${game.title}?`,
-        acceptedAnswer: { '@type': 'Answer', text: game.howToPlay },
-      },
-      {
-        '@type': 'Question',
-        name: `Is ${game.title} free to play?`,
-        acceptedAnswer: { '@type': 'Answer', text: `Yes, ${game.title} is completely free to play on Poki2. No download or signup required — play instantly in your browser.` },
-      },
-      {
-        '@type': 'Question',
-        name: `Can I play ${game.title} on mobile?`,
-        acceptedAnswer: { '@type': 'Answer', text: mobileAnswer },
-      },
-    ],
-  }) : null;
+  // FAQPage is deliberately NOT emitted on game pages (2026-11-30, decision D).
+  // The three declared Q&As were never visible on the page, which violates
+  // Google's structured-data rule that marked-up content must be visible to
+  // users. Two ways out: render the answers, or stop claiming them. The answers
+  // were not worth rendering -- Q1 is `howToPlay`, already printed verbatim
+  // under its own heading on 217/219 pages, and Q2/Q3 are two site-wide
+  // templates with the title substituted. Rendering them would print Q1 twice
+  // and add no unique vocabulary (measured: all four shape variants score 11
+  // unique types). Their FAQ rich result was also retired for every site on
+  // 2026-05-07, so no markup here can win one.
+  //
+  // The FAQ that used to be visible on these pages was the homepage's
+  // five-question block, inherited via extractBody(dist/index.html) -- 147
+  // words, 54.9% of a 268-word page, byte-identical on all 232 built pages.
+  // It is suppressed on game pages in buildPage() (decision B).
+  //
+  // Do not reintroduce this without rendering the same strings visibly.
+  const faqLd = null;
 
   return `<!DOCTYPE html>
 <html lang="en" class="preload-hide">
@@ -340,7 +333,7 @@ ${bodyTag}
   </noscript>
 ${article ? bodyInner.replace(/<\/main>/i, `${article}\n    </main>`) : bodyInner}
 </body>
-</html>`.replace(/<body[\s\S]*<\/body>/i, m => withDetailAlt(m, game.title));
+</html>`.replace(/<body[\s\S]*<\/body>/i, m => withDetailAlt(withoutSiteFaq(m), game.title));
 }
 
 /**
@@ -357,6 +350,33 @@ function withDetailAlt(html, title) {
     /(<img\s[^>]*class="[^"]*\bdetail-img\b[^"]*"[^>]*\balt=")(")/,
     (m, head, tail) => head + esc(title) + tail
   );
+}
+
+/**
+ * Remove the homepage's five-question FAQ from a game page (decision B,
+ * 2026-11-30).
+ *
+ * That block sits at index.html:335-347, *outside* the HOME-STATIC markers, so
+ * `extractBody()` carries it onto every generated page while stripping the home
+ * feed. Measured consequence: 147 words -- 54.9% of a median 268-word game page
+ * -- byte-identical on 232 of 232 built pages, and identical to the copy on the
+ * homepage. It is another page's text, so it does not belong here.
+ *
+ * Removing it is not a content loss: the page keeps its own article (about,
+ * how to play, controls) and scores better on unique-token share because the
+ * shared denominator shrinks (119 words / 8.5% types, versus 268 / 3.9%).
+ *
+ * Scoped to game pages on purpose. The homepage keeps this exact block, and
+ * `generate-tag-pages.cjs` keeps it too -- tag pages pair it with their own
+ * visible, matching FAQPage, so their markup is already honest.
+ */
+function withoutSiteFaq(html) {
+  return html
+    .replace(/[ \t]*<!--\s*FAQ \(static[^>]*?-->\s*/i, '')
+    .replace(
+      /[ \t]*<section\b[^>]*\bclass="[^"]*\bhome-faq\b[^"]*"[^>]*>[\s\S]*?<\/section>\s*/i,
+      ''
+    );
 }
 
 if (!fs.existsSync(GAMES)) {

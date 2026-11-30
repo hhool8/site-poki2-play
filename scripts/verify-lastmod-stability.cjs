@@ -29,6 +29,7 @@ const { execFileSync } = require('child_process');
 
 const ROOT     = path.join(__dirname, '..');
 const SIDECAR  = path.join(__dirname, 'sitemap-lastmod.json');
+const DIST     = path.join(ROOT, 'dist');
 const sha      = s => crypto.createHash('sha1').update(s).digest('hex');
 
 // Kept byte-identical to canonicalize() in generate-sitemap.cjs. If the two ever
@@ -105,23 +106,112 @@ check('game fingerprint hashes the render rule decision',
 		'if this fails the fingerprint cannot see a rule change');
 }
 
-// 4. rebuild does not churn dates ------------------------------------------
+// 4. the fingerprint must see a RENDERER change, not only a data change ------
+// Added 2026-11-30 (FORMULA_VERSION 4). v3 hashed games.json fields plus the
+// render decision, which is a model of the inputs, not of the output. When the
+// game-page renderer stopped emitting FAQPage and stopped inheriting the
+// homepage FAQ, 48 pages lost 147 words each and the sitemap said "48
+// unchanged, no drift" — the same class of failure the render-rule assertions
+// above were added to prevent, one layer further out.
+//
+// v1 OF THIS CHECK WAS TOO LOOSE (rewritten the same day, 2026-11-30).
+// It asserted `/renderedGameHash/.test(genSrc)` — the *existence* of the helper.
+// Reverting the call site to a data-only fingerprint left the helper in place,
+// so the guard printed "ok" on the exact regression it was written to catch.
+// Measured: with `currentFp` back to `d:${sha(fields)}`, this file exited 0 and
+// all 15 checks passed. A guard that cannot fail is decoration.
+//
+// So the assertion is now about the STORED VALUE, not the source text:
+//
+//   sidecar["game <slug>"].hash  ===  "r:" + canonicalize(dist page)
+//
+// That is the property the sitemap actually sells. It does not care what the
+// helper is called, and it cannot be satisfied by a data-only fingerprint.
+check('generator derives currentFp from the rendered page hash',
+	/const renderedHash\s*=\s*renderedGameHash\(/.test(genSrc) &&
+	/const currentFp[^;]*renderedHash/.test(genSrc),
+	'currentFp must be built from renderedHash — a data-only assignment is the regression');
+{
+	const sidecar = JSON.parse(fs.readFileSync(SIDECAR, 'utf8'));
+	const scope = JSON.parse(fs.readFileSync(path.join(__dirname, 'sitemap-scope.json'), 'utf8'));
+	let compared = 0;
+	const wrong = [];
+	for (const slug of scope.games) {
+		const file = path.join(DIST, 'game', slug[0].toLowerCase(), slug, 'index.html');
+		const entry = sidecar[`game ${slug}`];
+		if (!fs.existsSync(file) || !entry) continue;
+		compared++;
+		const expect = 'r:' + sha(canonicalize(fs.readFileSync(file, 'utf8')));
+		if (entry.hash !== expect) wrong.push(slug);
+	}
+	check('stored game hash equals the canonicalised built page',
+		compared > 0 && wrong.length === 0,
+		compared === 0
+			? 'no built in-scope game pages — run a build first'
+			: `${wrong.length}/${compared} differ (e.g. ${wrong.slice(0, 3).join(', ')}) — the sidecar was not written from rendered output`);
+
+	// Sensitivity: mutate one word of the stored-payload copy and require the
+	// same quantity to move. Without this, the equality above could hold for a
+	// fingerprint that hashes something stable and irrelevant.
+	const slug = scope.games.find(s => fs.existsSync(path.join(DIST, 'game', s[0].toLowerCase(), s, 'index.html')));
+	if (slug) {
+		const html = fs.readFileSync(path.join(DIST, 'game', slug[0].toLowerCase(), slug, 'index.html'), 'utf8');
+		const before = 'r:' + sha(canonicalize(html));
+		const mutated = html.replace(/(<h1[^>]*>)([^<]+)(<\/h1>)/i, (m, a, t, b) => a + t + ' x' + b);
+		check('a renderer-only edit moves the stored value', before !== 'r:' + sha(canonicalize(mutated)),
+			'mutating the built h1 must change the canonicalised hash');
+	} else {
+		check('a renderer-only edit moves the stored value', false, 'no in-scope game page on disk');
+	}
+}
+
+// 5. rebuild does not churn dates ------------------------------------------
+// Measured through --verify-only, NOT by running the generator for real.
+//
+// The previous version executed `generate-sitemap.cjs` twice and compared the
+// sidecar before/after. That made the guard a WRITER: it silently repaired any
+// stale state it was asked to inspect. On 2026-11-30 the sidecar had been left
+// holding data-only hashes (a reverted-fingerprint build), the guard's own run
+// rewrote them to rendered hashes, and "restore from backup" then restored the
+// damaged copy. The check also could not see what a real rebuild WOULD change —
+// only what it had already changed.
+//
+// --verify-only hashes the same inputs and mutates nothing, so this compares
+// the committed artefact against itself, twice, and the file is byte-identical
+// afterwards (asserted below, not assumed).
 function snapshot(){
 	const s = JSON.parse(fs.readFileSync(SIDECAR, 'utf8'));
 	return Object.fromEntries(Object.entries(s).map(([k, v]) => [k, v.lastmod]));
 }
-function generate(){
+function verifyOnly(){
+	// execFileSync THROWS on a non-zero exit. --verify-only exits 1 when it finds
+	// drift, which is exactly what this guard exists to detect — so an unwrapped
+	// call turns a real finding into a stack trace. Capture the code instead.
 	try {
-		execFileSync('node', [path.join(__dirname, 'generate-sitemap.cjs')], { cwd: ROOT, stdio: 'pipe' });
+		const out = execFileSync('node', [path.join(__dirname, 'generate-sitemap.cjs'), '--verify-only'],
+			{ cwd: ROOT, encoding: 'utf8', stdio: 'pipe' });
+		return { code: 0, out };
 	} catch (e) {
-		failures.push(`generator failed: ${e.message}`);
+		return { code: e.status == null ? -1 : e.status, out: (e.stdout || '') + (e.stderr || '') };
 	}
 }
+const sidecarBytesBefore = sha(fs.readFileSync(SIDECAR, 'utf8'));
 const before = snapshot();
-generate();
+const run1 = verifyOnly();
 const after1 = snapshot();
-generate();
+const run2 = verifyOnly();
 const after2 = snapshot();
+const sidecarBytesAfter = sha(fs.readFileSync(SIDECAR, 'utf8'));
+
+check('--verify-only leaves the sidecar byte-identical',
+	sidecarBytesBefore === sidecarBytesAfter,
+	'the guard must not be a writer — measuring an artefact cannot modify it');
+check('two consecutive verification runs agree',
+	run1.out.trim() === run2.out.trim(),
+	'a second run must reach the same verdict as the first');
+check('the generator agrees the committed sidecar is in sync',
+	run1.code === 0,
+	`--verify-only exited ${run1.code} — the sidecar on disk does not match a rebuild:\n${run1.out.split('\n').slice(0, 6).join('\n')}`);
 check('two consecutive generator runs leave lastmod untouched',
 	JSON.stringify(before) === JSON.stringify(after1) && JSON.stringify(after1) === JSON.stringify(after2),
 	'a rebuild alone must never move a date');

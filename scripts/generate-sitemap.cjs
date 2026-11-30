@@ -45,6 +45,18 @@ const OUT      = path.join(DIST, 'sitemap.xml');
 const SRC_OUT  = path.join(__dirname, '..', 'sitemap.xml');
 const TODAY    = new Date().toISOString().slice(0,10);
 const CHECK    = process.argv.includes('--check');
+// --check reports drift and exits 1. --verify-only hashes the same inputs, prints
+// the same summary, and writes NOTHING — not even the sidecar.
+//
+// Why it exists: `verify-lastmod-stability.cjs` used to prove "a rebuild does not
+// churn dates" by running this file twice. Measuring is not the same as doing:
+// the guard mutated the sidecar it was inspecting. On 2026-11-30 that turned out
+// to matter — the sidecar had already been overwritten by a reverted-fingerprint
+// build, the guard silently repaired it via `!CHECK` fast-paths, and the damaged
+// state survived a byte-restore because the restore copy was the damaged one.
+// A verification step must be able to run against an artefact without touching it.
+const VERIFY_ONLY = process.argv.includes('--verify-only');
+const WRITE    = !CHECK && !VERIFY_ONLY;
 
 // No trailing slash on the static pages: /about/ answers 308 -> /about, so listing
 // the slashed form made the sitemap advertise a redirect as the canonical URL
@@ -101,20 +113,62 @@ try { store = JSON.parse(fs.readFileSync(SIDECAR, 'utf8')); } catch { store = {}
 // mistaken for a content change: that would stamp today's date on pages whose
 // last real edit was weeks ago, which is the "advertise freshness we do not have"
 // failure this file exists to prevent.
-const FORMULA_VERSION = 3;
+const FORMULA_VERSION = 4;
+
+// --- rendered-output fingerprint -------------------------------------------
+// FORMULA_VERSION 4 (2026-11-30). Until v3 a game page's lastmod hashed only
+// `games.json` fields plus the render *decision*. That caught data edits and
+// gate changes, and it silently missed every edit made in the renderer: when
+// the game-page template stopped emitting FAQPage and stopped inheriting the
+// homepage FAQ (D+B), every built page lost the same 147-word block and the 41
+// in-scope game URLs lost ~156 words each, yet the sitemap reported "48
+// unchanged, no drift" -- a lastmod claiming 11-24 on a page that changed on
+// 11-30.
+//
+// The homepage never had this problem because it fingerprints its rendered
+// `dist/index.html` (see homepageFingerprint). This applies the same mechanism
+// to game pages: hash the built page, canonicalised so build noise
+// (__CACHE_VER__, hashed ?v=, dateModified, minifier whitespace) drops out.
+//
+// It subsumes the data fingerprint rather than replacing it: any games.json
+// edit that changes the output changes this hash too. The data hash is kept in
+// the sidecar for one reason -- it is what makes a v3 -> v4 migration provable
+// instead of a mass re-date.
+function renderedGameHash(slug){
+	const file = path.join(DIST, 'game', slug[0].toLowerCase(), slug, 'index.html');
+	if(!fs.existsSync(file)) return null;
+	return sha(canonicalize(fs.readFileSync(file, 'utf8')));
+}
 
 let bumped = 0, kept = 0, migrated = 0;
 const stale = [];
-function lastmodFor(key, contentHash, legacyHash){
+function lastmodFor(key, contentHash, legacyHash, opts){
 	const prev = store[key];
+	const reDateOnMigrate = !!(opts && opts.reDateOnMigrate);
 	// Two ways to be unchanged:
 	//   1. same formula, same hash            -> ordinary case
 	//   2. legacy entry, old formula reproduces -> the formula moved, the bytes did not
 	const sameFormula = prev && prev.v === FORMULA_VERSION && prev.hash === contentHash;
 	const provablyUnchanged = prev && prev.v !== FORMULA_VERSION && legacyHash !== undefined && prev.hash === legacyHash;
-	if(prev && prev.lastmod && (sameFormula || provablyUnchanged)){
-		if(provablyUnchanged) migrated++; else kept++;
-		if(!CHECK) store[key] = { hash: contentHash, lastmod: prev.lastmod, v: FORMULA_VERSION };
+	if(prev && prev.lastmod && sameFormula){
+		kept++;
+		if(WRITE) store[key] = { hash: contentHash, lastmod: prev.lastmod, v: FORMULA_VERSION };
+		return prev.lastmod;
+	}
+	if(prev && prev.lastmod && provablyUnchanged){
+		// The old formula reproduces, so the DATA did not move. Whether the page
+		// changed is a separate question the old formula could not answer.
+		// Callers that fingerprint rendered output (games, since v4) pass
+		// reDateOnMigrate: for them "data unchanged" is not "page unchanged",
+		// and the honest answer is today.
+		if(reDateOnMigrate){
+			bumped++;
+			if(CHECK || VERIFY_ONLY){ stale.push({ key, prev: prev.lastmod }); return TODAY; }
+			store[key] = { hash: contentHash, lastmod: TODAY, v: FORMULA_VERSION };
+			return TODAY;
+		}
+		migrated++;
+		if(WRITE) store[key] = { hash: contentHash, lastmod: prev.lastmod, v: FORMULA_VERSION };
 		return prev.lastmod;
 	}
 	// A legacy entry that neither matches nor can be proven unchanged: we cannot
@@ -123,11 +177,11 @@ function lastmodFor(key, contentHash, legacyHash){
 	if(prev && prev.lastmod && prev.v !== FORMULA_VERSION){
 		migrated++;
 		console.log(`   ~ ${key}: legacy fingerprint, content change not provable — kept ${prev.lastmod}`);
-		if(!CHECK) store[key] = { hash: contentHash, lastmod: prev.lastmod, v: FORMULA_VERSION };
+		if(WRITE) store[key] = { hash: contentHash, lastmod: prev.lastmod, v: FORMULA_VERSION };
 		return prev.lastmod;
 	}
 	bumped++;
-	if(CHECK){ stale.push({ key, prev: prev ? prev.lastmod : null }); return prev ? prev.lastmod : TODAY; }
+	if(CHECK || VERIFY_ONLY){ stale.push({ key, prev: prev ? prev.lastmod : null }); return prev ? prev.lastmod : TODAY; }
 	store[key] = { hash: contentHash, lastmod: TODAY, v: FORMULA_VERSION };
 	return TODAY;
 }
@@ -212,29 +266,44 @@ for(const game of shown){
 	const loc = `${BASE}/game/${char}/${slug}/`;
 	const priority = game.featured ? '0.9' : '0.7';
 	// Three lists on purpose:
-	//   current — what the page renderer actually reads, including `tips` and
-	//             `depth`, PLUS the render rule's own decision (renderContract).
-	//             `depth` alone is not enough: the rule's meaning changed on
-	//             2026-11-25 while no games.json field did, so 92 pages began
-	//             serving an article and the fingerprint said "unchanged". The
-	//             rule now lives in render-contract.cjs and is hashed here.
-	//   legacy  — v1's list verbatim. Without it, adding a field would look like a
-	//             content edit on all 41 pages and re-date three weeks of work.
+	//   current — the BUILT PAGE's canonicalised bytes (FORMULA_VERSION 4). The
+	//             data list below is kept only as the migration proof: v3 hashed
+	//             data+rule, and without it every v3 entry would look edited.
+	//             Why the output and not the inputs: on 2026-11-30 the renderer
+	//             stopped emitting FAQPage and stopped inheriting the homepage
+	//             FAQ. Every built page lost the same inherited 147-word block:
+	//             the 84 game pages that captured cleanly lost 156 words each
+	//             (the other 10 also held a JS-injected nav strip, so their net
+	//             delta was 149). The sitemap reported "48 unchanged, no drift"
+	//             — a lastmod of 11-24 on a page that changed on 11-30. Same
+	//             mechanism as homepageFingerprint.
+	//   legacy  — v3's data+rule hash verbatim. Matching it proves games.json was
+	//             not edited; it says nothing about the rendered output, which is
+	//             exactly what v4 measures. So a v3 entry migrates to TODAY.
+	//
+	// legacyFp must reproduce a v3 entry BYTE-IDENTICALLY: v3 stored the bare
+	// sha1 of the data+rule list with no prefix. Prefixing it made every v3
+	// entry "unprovable" on the first attempt.
 	const fields        = g => [g.title, g.description, g.howToPlay, g.about, g.tips, g.depth, g.noindex, g.tags, g.input, g.featured, g.imgSrc, g.avalid, g.blog, renderContract.isDepth(g)];
-	const legacyFields  = g => [g.title, g.description, g.howToPlay, g.about, g.noindex, g.tags, g.input, g.featured, g.imgSrc, g.avalid, g.blog];
-	lines.push(url(loc,'monthly',priority, lastmodFor(`game ${slug}`, sha(JSON.stringify(fields(game))), sha(JSON.stringify(legacyFields(game)))), game.imgSrc||null, game.title||null));
+	const renderedHash  = renderedGameHash(slug);
+	const currentFp     = renderedHash ? `r:${renderedHash}` : `d:${sha(JSON.stringify(fields(game)))}`;
+	const legacyFp      = sha(JSON.stringify(fields(game)));
+	lines.push(url(loc,'monthly',priority, lastmodFor(`game ${slug}`, currentFp, legacyFp, { reDateOnMigrate: true })), game.imgSrc||null, game.title||null);
 	count++;
 }
 lines.push('','</urlset>','');
 
-// --check: report drift without writing anything (exit 1 if the sidecar is behind).
-if(CHECK){
+// --check / --verify-only: report drift without writing anything (exit 1 if the
+// sidecar is behind). Same code path, same inputs, same summary — the only
+// difference is that `return` is reached before the three writeFileSync calls.
+if(CHECK || VERIFY_ONLY){
+	const tag = VERIFY_ONLY ? '(verify-only, nothing written)' : '';
 	// Legacy v1 entries are reported separately: their v1 hash was recorded
 	// mid-pipeline, so `--check` (which reads a finished build) cannot reproduce
 	// it. That is transitional noise from this formula change, not content drift,
 	// and it disappears once the next real build rewrites the sidecar as v2.
 	if(stale.length){
-		console.log(`\u26a0\ufe0f  lastmod sidecar is STALE for ${stale.length} URL(s) \u2014 the next build would bump their lastmod:`);
+		console.log(`\u26a0\ufe0f  lastmod sidecar is STALE for ${stale.length} URL(s) \u2014 the next build would bump their lastmod: ${tag}`);
 		for(const s of stale.slice(0, 60)) console.log(`   - ${s.key} (was ${s.prev || 'new'})`);
 		if(stale.length > 60) console.log(`   ... and ${stale.length - 60} more`);
 		console.log('   Fix: run `npm run generate:sitemap` and commit scripts/sitemap-lastmod.json + sitemap.xml.');
@@ -242,7 +311,7 @@ if(CHECK){
 	} else {
 		const parts = [`${kept} URL(s) unchanged`];
 		if(migrated) parts.push(`${migrated} legacy v1 URL(s) carried over without re-dating`);
-		console.log(`\u2705 lastmod sidecar in sync: ${parts.join(', ')}, no drift.`);
+		console.log(`\u2705 lastmod sidecar in sync: ${parts.join(', ')}, no drift. ${tag}`);
 	}
 	return;
 }
