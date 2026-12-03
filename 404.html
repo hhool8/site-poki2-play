@@ -16,7 +16,19 @@
   <!-- Auto-redirect to site root after 10 seconds -->
   <meta http-equiv="refresh" content="10;url=https://play.poki2.online/">
 
-  <link rel="canonical" href="https://play.poki2.online/404.html">
+  <!-- An error page must not present itself as a page in its own right. Two
+       independent reasons, both measured on 2026-12-04:
+
+         1. this document is served at /404, and the platform 308s
+            /404.html -> /404, so a canonical naming /404.html points at a
+            redirect, not at the address a visitor ends up on;
+         2. the page already carries an auto-refresh to the site root, i.e. its
+            intended destination is `/`. A self-canonical contradicted that.
+
+       These match the apex host's 404.html (noindex,nofollow + canonical to
+       the root), which was already correct while this copy was not. -->
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="canonical" href="https://play.poki2.online/">
   <style>
     body {
       font-family: Inter, system-ui, Arial, sans-serif;
