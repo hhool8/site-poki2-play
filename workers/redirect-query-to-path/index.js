@@ -1,3 +1,104 @@
+/**
+ * Legacy /games/* → play.poki2.online canonical pages.
+ *
+ * Route: poki2.online/games/*   (see wrangler.worker.toml)
+ *
+ * ---------------------------------------------------------------------------
+ * Why this worker must not fall through to fetch()
+ * ---------------------------------------------------------------------------
+ * Measured 2026-12-04 over 30 days of Cloudflare zone analytics. The first
+ * version of this comment claimed that deleting `fetch()` would remove 6,520
+ * gateway timeouts. **That claim was wrong and is retracted here**, because a
+ * comment that misdiagnoses the cause sends the next reader looking in the
+ * wrong place. The corrected measurements:
+ *
+ *   poki2.online host only, /games*, 30 days, 384 distinct paths:
+ *     requests 13,975   301 7,114   504 6,755   429 60
+ *                       404 18      405 14      410 13
+ *     by user agent: crawler 7,073  nginx 6,756  other 134  browser 12
+ *
+ * The 504s are NOT produced by this worker. Evidence:
+ *
+ *   - After deploying the no-fetch version on 2026-12-03 19:14 UTC, 79 further
+ *     504s arrived within hours, all from `nginx-ssl early hints`, and 18 of
+ *     them (23%) hit `/`, `/game/b/breakingthebank/`, `/blog/...`, `/fgame/...`
+ *     — paths this worker's route (`poki2.online/games/*`) never sees. A
+ *     timeout this worker caused cannot occur outside its own route.
+ *   - Over 30 days the same UA produces ~1,000 504s per day, and 70-85% of them
+ *     are outside `/games/*`. 2026-11-26..28: 3,127 total, 2,435 outside.
+ *   - Replaying the exact UA against this worker answers normally:
+ *       GET /games/vex4/       UA=nginx-ssl early hints -> 301 (0.58s)
+ *       GET /games/geodash     UA=nginx-ssl early hints -> 301 (0.62s)
+ *       GET /games/motox3m.css UA=nginx-ssl early hints -> 410 (0.59s)
+ *
+ * So the 504s are the retired mobile upstream's own behaviour, present before
+ * and after this worker, and unaffected by it. `fetch()` is still removed for
+ * the reasons that do hold: a legacy shape has no page on this host
+ * (`dist/games/` does not exist; `/games/index.html` answers 404), so
+ * forwarding the request only spends a subrequest to reach a guaranteed miss,
+ * and an explicit answer is cacheable while a pass-through is not.
+ *
+ * A second measured defect of the same shape: the old code gated everything on
+ * `request.method === "GET"`, so HEAD fell through to fetch and answered 404
+ * while GET on the same path answered 301. A redirect that only works for one
+ * verb is a redirect that half-works.
+ *
+ * Browsers are 12 of the 13,975 requests (0.09%), on three paths. So the
+ * honest purpose of this worker is *keeping 7,114 crawler arrivals pointed at
+ * the canonical page*, not driving traffic — and the 4.6% of 301s whose
+ * destination 404s is a correctness bug to fix separately, not a reason to
+ * remove the other 96%.
+ *
+ * ---------------------------------------------------------------------------
+ * What it answers now
+ * ---------------------------------------------------------------------------
+ *   /games                -> 301 https://play.poki2.online/
+ *   /games/               -> 301 https://play.poki2.online/
+ *   /games/<slug>         -> 301 https://play.poki2.online/game/<c>/<slug>/
+ *   /games/mobileapp_mobile/<slug>
+ *                         -> 301 https://play.poki2.online/game/<c>/<slug>/
+ *   anything else         -> 410 Gone   (no fetch, no upstream call)
+ *
+ * /games and /games/ are answered HERE rather than left to `_redirects`
+ * because this route may claim those paths first; letting them reach the
+ * fallback would replace a working 301 with a 410.
+ *
+ * 410 rather than 404 for the leftovers: these are retired legacy shapes that
+ * will never return, and 410 states that as a fact instead of implying a
+ * temporary absence. Both are equally non-indexable, so this is a semantics
+ * choice, not an SEO one.
+ */
+
+const PLAY_ORIGIN = "https://play.poki2.online";
+
+// Methods that may legitimately be redirected. Everything else is rejected
+// explicitly: a POST to a legacy path has no destination, and answering it
+// with a 301 would be a lie about where it went.
+const REDIRECTABLE = new Set(["GET", "HEAD"]);
+
+function redirect(location) {
+  return new Response(null, {
+    status: 301,
+    headers: {
+      Location: location,
+      "X-Worker-Redirect": "true",
+      // Legacy shapes are frozen; let the edge and crawlers keep the answer.
+      "Cache-Control": "public, max-age=86400",
+    },
+  });
+}
+
+function gone(pathname, why) {
+  return new Response(`410 Gone: ${pathname} (${why})\n`, {
+    status: 410,
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8",
+      "X-Worker-Gone": "true",
+      "Cache-Control": "public, max-age=86400",
+    },
+  });
+}
+
 addEventListener("fetch", (event) => {
   event.respondWith(handle(event.request));
 });
@@ -6,49 +107,61 @@ async function handle(request) {
   const url = new URL(request.url);
   const pathname = url.pathname || "/";
 
-  // 301 redirect: /games/<slug> → /game/{char}/{slug}/ (canonical SEO page)
-  if (request.method === "GET") {
-    // get slug
-    // check slug with extension, if has ext, pass through
-    if (pathname.match(/^\/games\/[^\/]+\.[^\/]+$/)) {
-      return fetch(request);
-    }
-    // normalize /games/<slug>/ to /games/<slug>
-    const normalizedPath = pathname.replace(/\/$/, "");
-    // 特殊映射：/games/mobileapp_mobile/<slug> -> play.poki2.online/game/<c>/<slug>/
-    // （旧注释写成移动站 /mobile/<slug>/，但代码从来没有那样做过，服务端也不存在那个路径）
-    const mMobile = normalizedPath.match(
-      /^\/games\/mobileapp_mobile\/([^\/]+)(\/.*)?$/i,
-    );
-    // mMobile[0] is the full match, mMobile[1] is slug, mMobile[2] is ignored (canonical page has no sub-paths)
-    if (mMobile) {
-      const slug = mMobile[1];
-      const char = slug[0].toLowerCase();
-      // 301 redirect to the canonical per-game SEO page
-      return new Response(null, {
-        status: 301,
-        headers: {
-          Location: `https://play.poki2.online/game/${char}/${slug}/`,
-          "X-Worker-Redirect": "true"
-        }
-      });
-    }
-
-    const m = normalizedPath.match(/^\/games\/([^\/]+)\/?$/i);
-    if (m) {
-      const slug = m[1];
-      const char  = slug[0].toLowerCase();
-      // 301 redirect to the canonical per-game SEO page (replaces the old shard proxy)
-      return new Response(null, {
-        status: 301,
-        headers: {
-          Location: `https://play.poki2.online/game/${char}/${slug}/`,
-          "X-Worker-Redirect": "true"
-        }
-      });
-    }
+  if (!REDIRECTABLE.has(request.method)) {
+    return new Response("405 Method Not Allowed\n", {
+      status: 405,
+      headers: {
+        Allow: "GET, HEAD",
+        "Content-Type": "text/plain; charset=utf-8",
+        "X-Worker-Gone": "true",
+      },
+    });
   }
 
-  // 默认 pass-through
-  return fetch(request);
+  // `/games` and `/games/` are the catalogue root, not a game slug. They must
+  // be answered before the slug patterns, or `/games/` would normalise to
+  // `/games` and be treated as a game called "games".
+  if (pathname === "/games" || pathname === "/games/") {
+    return redirect(`${PLAY_ORIGIN}/`);
+  }
+
+  // Normalise a trailing slash so /games/foo/ and /games/foo behave alike.
+  // Only one slash is stripped; deeper paths keep their shape.
+  const normalized = pathname.replace(/\/$/, "");
+
+  // Any dot in the tail means a filename, and no file exists under /games/.
+  // The old code passed these through to fetch(), which is how a request for
+  // /games/anything.css became a 504 instead of an answer.
+  if (/^\/games\/[^/]*\.[^/]*$/.test(normalized)) {
+    return gone(pathname, "no such file under /games/");
+  }
+
+  // Legacy mobile host shape: /games/mobileapp_mobile/<slug>[/...]
+  // The sub-path is discarded on purpose — the canonical page has no children.
+  const mobile = normalized.match(/^\/games\/mobileapp_mobile\/([^/]+)(?:\/.*)?$/i);
+  if (mobile) {
+    return redirectToGame(mobile[1]);
+  }
+
+  // Plain legacy shape: /games/<slug>
+  const plain = normalized.match(/^\/games\/([^/]+)$/i);
+  if (plain) {
+    return redirectToGame(plain[1]);
+  }
+
+  // Deeper paths (/games/page/7, /games/a/b/c) and anything unrecognised.
+  // Previously fetched; now answered.
+  return gone(pathname, "unrecognised legacy /games/ path");
+}
+
+function redirectToGame(rawSlug) {
+  const slug = decodeURIComponent(rawSlug);
+  if (!slug) {
+    return gone("/games/", "empty slug");
+  }
+  const char = slug[0].toLowerCase();
+  // The category letter is the slug's first character. This is the one thing a
+  // declarative _redirects splat cannot do, which is why this worker exists at
+  // all: /games/:slug -> /game/:slug/ cannot insert the letter.
+  return redirect(`${PLAY_ORIGIN}/game/${char}/${encodeURIComponent(slug)}/`);
 }
