@@ -8,6 +8,7 @@ const excluded = new Set([
   '.git',
   '.history',
   '.venv',
+  '.workbuddy',
   '.wrangler',
   'dist',
   'env',
